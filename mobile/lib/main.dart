@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() => runApp(const RiderApp());
+const gold = Color(0xFFFFCA28);
 
-const riderGold = Color(0xFFFFC928);
-const riderBlack = Color(0xFF090909);
-const riderPanel = Color(0xFF171717);
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await Firebase.initializeApp(
+    options: const FirebaseOptions(
+      apiKey: 'AIzaSyC6m1qKEb5frhwPnd7etaxgKtrvaqoZedo',
+      appId: '1:43955381080:android:be51864b5f05b69894bb2d',
+      messagingSenderId: '43955381080',
+      projectId: 'rider-cecde',
+      storageBucket: 'rider-cecde.firebasestorage.app',
+    ),
+  );
+  runApp(const RiderApp());
+}
 
 class RiderApp extends StatelessWidget {
   const RiderApp({super.key});
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
@@ -16,570 +28,298 @@ class RiderApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: riderBlack,
-        colorScheme: const ColorScheme.dark(
-          primary: riderGold,
-          secondary: riderGold,
-          surface: riderPanel,
-        ),
-        appBarTheme: const AppBarTheme(
-          backgroundColor: riderBlack,
-          foregroundColor: Colors.white,
-          centerTitle: false,
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          filled: true,
-          fillColor: riderPanel,
-          hintStyle: const TextStyle(color: Colors.white54),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-            borderSide: BorderSide.none,
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: riderGold,
-            foregroundColor: riderBlack,
-            minimumSize: const Size.fromHeight(52),
-            textStyle: const TextStyle(fontWeight: FontWeight.w800),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-        ),
+        scaffoldBackgroundColor: const Color(0xFF0A0A0A),
+        colorScheme: const ColorScheme.dark(primary: gold),
+        useMaterial3: true,
       ),
-      home: const RoleSelectionScreen(),
+      home: StreamBuilder<User?>(
+        stream: FirebaseAuth.instance.authStateChanges(),
+        builder: (c, s) {
+          if (s.connectionState == ConnectionState.waiting) {
+            return const Scaffold(
+                body: Center(child: CircularProgressIndicator()));
+          }
+          return s.data == null ? const LoginPage() : const HomePage();
+        },
+      ),
     );
   }
 }
 
-enum RiderRole { customer, captain }
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
 
-class RoleSelectionScreen extends StatelessWidget {
-  const RoleSelectionScreen({super.key});
+class _LoginPageState extends State<LoginPage> {
+  final email = TextEditingController();
+  final pass = TextEditingController();
+  bool signup = false;
+  String role = 'customer';
+  bool loading = false;
+
+  Future<void> submit() async {
+    setState(() => loading = true);
+    try {
+      final auth = FirebaseAuth.instance;
+      if (signup) {
+        final cred = await auth.createUserWithEmailAndPassword(
+            email: email.text.trim(), password: pass.text.trim());
+        await FirebaseFirestore.instance
+            .collection('users')
+            .doc(cred.user!.uid)
+            .set({'email': email.text.trim(), 'role': role});
+      } else {
+        await auth.signInWithEmailAndPassword(
+            email: email.text.trim(), password: pass.text.trim());
+      }
+    } on FirebaseAuthException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message ?? e.code)));
+      }
+    }
+    if (mounted) setState(() => loading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Spacer(),
-              Container(
-                height: 72,
-                width: 72,
-                decoration: BoxDecoration(
-                  color: riderGold,
-                  borderRadius: BorderRadius.circular(22),
-                ),
-                child: const Icon(Icons.route_rounded,
-                    color: riderBlack, size: 42),
-              ),
-              const SizedBox(height: 22),
-              const Text('RIDER',
-                  style: TextStyle(
-                    fontSize: 42,
-                    fontWeight: FontWeight.w900,
-                    letterSpacing: 3,
-                  )),
-              const Text('YOUR RIDE. YOUR WAY.',
-                  style: TextStyle(color: riderGold, letterSpacing: 2)),
-              const SizedBox(height: 14),
-              const Text(
-                'Bihar ka smart ride platform.',
-                style: TextStyle(color: Colors.white70, fontSize: 16),
-              ),
-              const Spacer(),
-              _RoleCard(
-                icon: Icons.person_pin_circle_outlined,
-                title: 'Continue as Customer',
-                subtitle: 'Book a bike, auto or cab',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CustomerHomeScreen(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              _RoleCard(
-                icon: Icons.two_wheeler,
-                title: 'Continue as Captain',
-                subtitle: 'Go online and receive ride requests',
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CaptainHomeScreen(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              const Center(
-                child: Text(
-                  'DEMO STARTER • Authentication not yet connected',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white38, fontSize: 11),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _RoleCard extends StatelessWidget {
-  const _RoleCard({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: riderPanel,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(18),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Row(
-            children: [
-              Icon(icon, color: riderGold, size: 34),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text(subtitle,
-                        style: const TextStyle(
-                            color: Colors.white60, fontSize: 12)),
-                  ],
-                ),
-              ),
-              const Icon(Icons.arrow_forward_ios,
-                  color: riderGold, size: 16),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class CustomerHomeScreen extends StatefulWidget {
-  const CustomerHomeScreen({super.key});
-
-  @override
-  State<CustomerHomeScreen> createState() => _CustomerHomeScreenState();
-}
-
-class _CustomerHomeScreenState extends State<CustomerHomeScreen> {
-  final pickup = TextEditingController(text: 'Current location (demo)');
-  final destination = TextEditingController();
-  String vehicle = 'BIKE';
-  String? status;
-
-  @override
-  void dispose() {
-    pickup.dispose();
-    destination.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('RIDER'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const CaptainHomeScreen()),
-            ),
-            child: const Text('Captain mode',
-                style: TextStyle(color: riderGold)),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text('Where are you going?',
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 6),
-          const Text('Book your ride in a few simple steps.',
-              style: TextStyle(color: Colors.white60)),
-          const SizedBox(height: 22),
-          _Field(
-            controller: pickup,
-            label: 'PICKUP LOCATION',
-            icon: Icons.my_location,
-          ),
-          const SizedBox(height: 12),
-          _Field(
-            controller: destination,
-            label: 'DROP LOCATION',
-            icon: Icons.location_on_outlined,
-            hint: 'Enter destination',
-          ),
-          const SizedBox(height: 20),
-          const Text('CHOOSE YOUR RIDE',
+        child: ListView(padding: const EdgeInsets.all(24), children: [
+          const SizedBox(height: 60),
+          const Text('RIDER',
               style: TextStyle(
-                  color: riderGold,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1)),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              _VehicleChoice(
-                title: 'Bike',
-                icon: Icons.two_wheeler,
-                selected: vehicle == 'BIKE',
-                onTap: () => setState(() => vehicle = 'BIKE'),
-              ),
-              const SizedBox(width: 8),
-              _VehicleChoice(
-                title: 'Auto',
-                icon: Icons.electric_rickshaw,
-                selected: vehicle == 'AUTO',
-                onTap: () => setState(() => vehicle = 'AUTO'),
-              ),
-              const SizedBox(width: 8),
-              _VehicleChoice(
-                title: 'Cab',
-                icon: Icons.local_taxi,
-                selected: vehicle == 'CAB',
-                onTap: () => setState(() => vehicle = 'CAB'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          ElevatedButton.icon(
-            onPressed: () {
-              if (destination.text.trim().isEmpty) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Please enter a destination')),
-                );
-                return;
-              }
-              setState(() {
-                status = 'DEMO: ${vehicle.toLowerCase()} ride request prepared '
-                    'from ${pickup.text} to ${destination.text}. '
-                    'No real captain has been contacted.';
-              });
-            },
-            icon: const Icon(Icons.search),
-            label: const Text('FIND A RIDE'),
-          ),
-          if (status != null) ...[
-            const SizedBox(height: 18),
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: riderPanel,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: riderGold),
-              ),
-              child: Text(status!, style: const TextStyle(height: 1.5)),
+                  fontSize: 44, fontWeight: FontWeight.w900, color: gold)),
+          const Text('Bihar ki apni ride'),
+          const SizedBox(height: 40),
+          TextField(
+              controller: email,
+              keyboardType: TextInputType.emailAddress,
+              decoration: const InputDecoration(
+                  labelText: 'Email', border: OutlineInputBorder())),
+          const SizedBox(height: 16),
+          TextField(
+              controller: pass,
+              obscureText: true,
+              decoration: const InputDecoration(
+                  labelText: 'Password (min 6)',
+                  border: OutlineInputBorder())),
+          if (signup) ...[
+            const SizedBox(height: 16),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'customer', label: Text('Customer')),
+                ButtonSegment(value: 'captain', label: Text('Captain')),
+              ],
+              selected: {role},
+              onSelectionChanged: (v) => setState(() => role = v.first),
             ),
           ],
           const SizedBox(height: 24),
-          const _InfoPanel(
-            title: 'Ride safety',
-            text:
-                'Live tracking, verified captains, ride PIN and SOS will be added in the production integration phase.',
+          SizedBox(
+            height: 52,
+            child: FilledButton(
+              onPressed: loading ? null : submit,
+              child: Text(signup ? 'SIGN UP' : 'LOGIN'),
+            ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class CaptainHomeScreen extends StatefulWidget {
-  const CaptainHomeScreen({super.key});
-
-  @override
-  State<CaptainHomeScreen> createState() => _CaptainHomeScreenState();
-}
-
-class _CaptainHomeScreenState extends State<CaptainHomeScreen> {
-  bool online = false;
-  bool accepted = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('RIDER CAPTAIN'),
-        actions: [
           TextButton(
-            onPressed: () => Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const CustomerHomeScreen()),
-            ),
-            child: const Text('Customer mode',
-                style: TextStyle(color: riderGold)),
+            onPressed: () => setState(() => signup = !signup),
+            child: Text(signup
+                ? 'Account hai? Login karo'
+                : 'Naya account banao'),
           ),
-        ],
+        ]),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(18),
-        children: [
-          const Text('Captain dashboard',
-              style: TextStyle(fontSize: 25, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 8),
-          const Text('Manage your availability and rides.',
-              style: TextStyle(color: Colors.white60)),
-          const SizedBox(height: 22),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: riderPanel,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  online ? Icons.wifi_tethering : Icons.wifi_off,
-                  color: online ? Colors.greenAccent : Colors.white54,
-                  size: 32,
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(online ? 'You are ONLINE' : 'You are OFFLINE',
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 17)),
-                      const Text('Demo availability switch',
-                          style:
-                              TextStyle(color: Colors.white54, fontSize: 12)),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: online,
-                  activeColor: riderGold,
-                  onChanged: (value) => setState(() {
-                    online = value;
-                    accepted = false;
-                  }),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          const Row(
-            children: [
-              Expanded(
-                child: _MetricCard(label: 'TODAY EARNINGS', value: '₹0'),
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: _MetricCard(label: 'COMPLETED RIDES', value: '0'),
-              ),
+    );
+  }
+}
+
+class HomePage extends StatelessWidget {
+  const HomePage({super.key});
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    return FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      future: FirebaseFirestore.instance.collection('users').doc(uid).get(),
+      builder: (c, s) {
+        if (!s.hasData) {
+          return const Scaffold(
+              body: Center(child: CircularProgressIndicator()));
+        }
+        final role = s.data!.data()?['role'] ?? 'customer';
+        return Scaffold(
+          appBar: AppBar(
+            title: Text(role == 'captain' ? 'RIDER CAPTAIN' : 'RIDER'),
+            actions: [
+              IconButton(
+                  icon: const Icon(Icons.logout),
+                  onPressed: () => FirebaseAuth.instance.signOut()),
             ],
           ),
-          const SizedBox(height: 22),
-          const Text('RIDE REQUESTS',
-              style: TextStyle(
-                  color: riderGold,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1)),
-          const SizedBox(height: 10),
-          if (!online)
-            const _InfoPanel(
-              title: 'You are offline',
-              text: 'Go online to become eligible for ride requests.',
-            )
-          else if (!accepted)
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: riderPanel,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: riderGold),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Sample ride request',
-                      style:
-                          TextStyle(fontWeight: FontWeight.bold, fontSize: 17)),
-                  const SizedBox(height: 8),
-                  const Text('Pickup: Patna Junction (demo)'),
-                  const Text('Drop: Gandhi Maidan (demo)'),
-                  const Text('Estimated fare: Not calculated'),
-                  const SizedBox(height: 14),
-                  ElevatedButton(
-                    onPressed: () => setState(() => accepted = true),
-                    child: const Text('ACCEPT DEMO REQUEST'),
+          body: role == 'captain' ? const CaptainPage() : const CustomerPage(),
+        );
+      },
+    );
+  }
+}
+
+class CustomerPage extends StatefulWidget {
+  const CustomerPage({super.key});
+  @override
+  State<CustomerPage> createState() => _CustomerPageState();
+}
+
+class _CustomerPageState extends State<CustomerPage> {
+  final pickup = TextEditingController();
+  final drop = TextEditingController();
+  String type = 'Bike';
+
+  Future<void> book() async {
+    if (pickup.text.trim().isEmpty || drop.text.trim().isEmpty) return;
+    await FirebaseFirestore.instance.collection('rides').add({
+      'customerId': FirebaseAuth.instance.currentUser!.uid,
+      'pickup': pickup.text.trim(),
+      'drop': drop.text.trim(),
+      'type': type,
+      'status': 'requested',
+      'createdAt': FieldValue.serverTimestamp(),
+    });
+    drop.clear();
+    if (mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Ride request bhej di')));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Where are you going?',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 16),
+      TextField(
+          controller: pickup,
+          decoration: const InputDecoration(
+              labelText: 'Pickup location', border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      TextField(
+          controller: drop,
+          decoration: const InputDecoration(
+              labelText: 'Drop location', border: OutlineInputBorder())),
+      const SizedBox(height: 12),
+      SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(value: 'Bike', label: Text('Bike')),
+          ButtonSegment(value: 'Auto', label: Text('Auto')),
+          ButtonSegment(value: 'Cab', label: Text('Cab')),
+        ],
+        selected: {type},
+        onSelectionChanged: (v) => setState(() => type = v.first),
+      ),
+      const SizedBox(height: 16),
+      SizedBox(
+          height: 52,
+          child: FilledButton(onPressed: book, child: const Text('FIND A RIDE'))),
+      const SizedBox(height: 24),
+      const Text('Meri rides',
+          style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('rides')
+            .where('customerId', isEqualTo: uid)
+            .snapshots(),
+        builder: (c, s) {
+          if (!s.hasData) return const SizedBox();
+          final docs = s.data!.docs;
+          if (docs.isEmpty) return const Text('Abhi koi ride nahi');
+          return Column(
+            children: docs.map((d) {
+              final r = d.data();
+              return Card(
+                child: ListTile(
+                  title: Text('${r['pickup']} → ${r['drop']}'),
+                  subtitle: Text('${r['type']} • ${r['status']}'),
+                ),
+              );
+            }).toList(),
+          );
+        },
+      ),
+    ]);
+  }
+}
+
+class CaptainPage extends StatelessWidget {
+  const CaptainPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final uid = FirebaseAuth.instance.currentUser!.uid;
+    final rides = FirebaseFirestore.instance.collection('rides');
+    return ListView(padding: const EdgeInsets.all(20), children: [
+      const Text('Captain dashboard',
+          style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
+      const SizedBox(height: 20),
+      const Text('RIDE REQUESTS',
+          style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: rides.where('status', isEqualTo: 'requested').snapshots(),
+        builder: (c, s) {
+          if (!s.hasData) return const SizedBox();
+          final docs = s.data!.docs;
+          if (docs.isEmpty) return const Text('Abhi koi request nahi');
+          return Column(
+            children: docs.map((d) {
+              final r = d.data();
+              return Card(
+                child: ListTile(
+                  title: Text('${r['pickup']} → ${r['drop']}'),
+                  subtitle: Text('${r['type']}'),
+                  trailing: FilledButton(
+                    onPressed: () => d.reference
+                        .update({'status': 'accepted', 'captainId': uid}),
+                    child: const Text('ACCEPT'),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'This is a sample request, not a real customer booking.',
-                    style: TextStyle(color: Colors.white38, fontSize: 11),
-                  ),
-                ],
-              ),
-            )
-          else
-            const _InfoPanel(
-              title: 'Demo request accepted',
-              text:
-                  'Real pickup navigation, customer details and ride PIN will be enabled after backend integration.',
-            ),
-        ],
+                ),
+              );
+            }).toList(),
+          );
+        },
       ),
-    );
-  }
-}
-
-class _Field extends StatelessWidget {
-  const _Field({
-    required this.controller,
-    required this.label,
-    required this.icon,
-    this.hint,
-  });
-
-  final TextEditingController controller;
-  final String label;
-  final IconData icon;
-  final String? hint;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextField(
-      controller: controller,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: hint,
-        prefixIcon: Icon(icon, color: riderGold),
-        labelStyle: const TextStyle(color: riderGold, fontSize: 11),
+      const SizedBox(height: 24),
+      const Text('MERI RIDES',
+          style: TextStyle(color: gold, fontWeight: FontWeight.bold)),
+      StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: rides.where('captainId', isEqualTo: uid).snapshots(),
+        builder: (c, s) {
+          if (!s.hasData) return const SizedBox();
+          final docs = s.data!.docs;
+          if (docs.isEmpty) return const Text('Abhi koi accepted ride nahi');
+          return Column(
+            children: docs.map((d) {
+              final r = d.data();
+              final done = r['status'] == 'completed';
+              return Card(
+                child: ListTile(
+                  title: Text('${r['pickup']} → ${r['drop']}'),
+                  subtitle: Text('${r['status']}'),
+                  trailing: done
+                      ? const Icon(Icons.check_circle, color: gold)
+                      : OutlinedButton(
+                          onPressed: () =>
+                              d.reference.update({'status': 'completed'}),
+                          child: const Text('COMPLETE'),
+                        ),
+                ),
+              );
+            }).toList(),
+          );
+        },
       ),
-    );
-  }
-}
-
-class _VehicleChoice extends StatelessWidget {
-  const _VehicleChoice({
-    required this.title,
-    required this.icon,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String title;
-  final IconData icon;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
-          decoration: BoxDecoration(
-            color: selected ? riderGold.withOpacity(.14) : riderPanel,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: selected ? riderGold : Colors.white12,
-              width: selected ? 1.5 : 1,
-            ),
-          ),
-          child: Column(
-            children: [
-              Icon(icon, color: riderGold, size: 27),
-              const SizedBox(height: 7),
-              Text(title,
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    color: selected ? riderGold : Colors.white,
-                  )),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _MetricCard extends StatelessWidget {
-  const _MetricCard({required this.label, required this.value});
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: riderPanel,
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(label,
-              style: const TextStyle(color: Colors.white54, fontSize: 10)),
-          const SizedBox(height: 8),
-          Text(value,
-              style: const TextStyle(
-                  color: riderGold,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w900)),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoPanel extends StatelessWidget {
-  const _InfoPanel({required this.title, required this.text});
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: riderPanel,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(title,
-              style: const TextStyle(
-                  color: riderGold, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 6),
-          Text(text, style: const TextStyle(color: Colors.white70, height: 1.4)),
-        ],
-      ),
-    );
+    ]);
   }
 }
