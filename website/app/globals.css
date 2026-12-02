@@ -1,0 +1,22 @@
+:root{--gold:#ffc928;--black:#090909;--panel:#171717;--muted:#a3a3a3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--black);color:#fff;font-family:Arial,Helvetica,sans-serif}
+a{color:inherit;text-decoration:none}.shell{max-width:1160px;margin:auto;padding:0 28px}
+.nav{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #242424}
+.brand{font-size:27px;font-weight:950;letter-spacing:3px}.brand span{color:var(--gold)}
+.navLinks{display:flex;align-items:center;gap:28px;color:#ccc;font-size:14px}.navButton{background:var(--gold);color:#111;padding:12px 18px;border-radius:9px;font-weight:800}
+.hero{min-height:610px;display:grid;grid-template-columns:1.1fr .9fr;gap:60px;align-items:center;padding:70px 0}
+.eyebrow{color:var(--gold);font-size:11px;font-weight:800;letter-spacing:2px}
+h1{font-size:clamp(58px,8vw,96px);line-height:.96;letter-spacing:-5px;margin:18px 0}h1 em{color:var(--gold);font-style:normal}
+.intro{max-width:470px;color:#b9b9b9;font-size:18px;line-height:1.7}.goldButton{display:inline-flex;gap:24px;align-items:center;background:var(--gold);color:#111;padding:16px 21px;border-radius:10px;font-weight:900;margin-top:18px}
+.note,.muted{display:block;color:#777;font-size:11px;line-height:1.6;margin-top:18px}
+.heroCard{background:linear-gradient(145deg,#202020,#111);border:1px solid #333;border-radius:22px;padding:26px;box-shadow:0 25px 80px #000}
+.cardTop{font-size:12px;letter-spacing:1px;color:#ddd;margin-bottom:32px}.dot{display:inline-block;width:8px;height:8px;background:var(--gold);border-radius:50%;margin-right:8px}
+.routeLine{display:flex;align-items:center;gap:16px;padding:18px 0;border-bottom:1px solid #333}.routeLine small{display:block;color:#888;font-size:10px;letter-spacing:1px;margin-bottom:6px}.routeLine strong{font-size:15px}
+.pin{width:12px;height:12px;border:3px solid var(--gold);border-radius:50%}.pin.end{border-radius:2px}
+.vehicleRow{display:flex;justify-content:space-between;gap:8px;margin:25px 0}.vehicleRow span{background:#292929;border:1px solid #383838;border-radius:9px;padding:12px;font-size:13px}
+.wideButton{width:100%;border:0;border-radius:9px;padding:16px;background:#555;color:#bbb;font-weight:900}
+.services{padding:65px 0}.services h2,.captain h2{font-size:clamp(30px,4vw,46px);letter-spacing:-1.5px;margin:12px 0 30px}
+.serviceGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.serviceGrid article{background:var(--panel);border:1px solid #292929;border-radius:16px;padding:24px}.serviceGrid b{font-size:30px}.serviceGrid p,.captain p{color:#aaa;line-height:1.7}
+.captain{margin:50px 0 70px;padding:38px;border:1px solid #343434;border-radius:20px;background:linear-gradient(110deg,#1d1d1d,#111);display:flex;align-items:center;justify-content:space-between;gap:30px}
+.captain h2{max-width:550px;margin-bottom:10px}.captain p{max-width:600px}footer{padding:25px 0;border-top:1px solid #292929;color:#777;font-size:12px}
+@media(max-width:760px){.navLinks a:not(.navButton){display:none}.hero{grid-template-columns:1fr;gap:35px;padding:55px 0}.serviceGrid{grid-template-columns:1fr}.captain{display:block;padding:25px}h1{letter-spacing:-3px}}
