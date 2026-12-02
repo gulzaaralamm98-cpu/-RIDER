@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "43955381080",
+    "project_id": "rider-cecde",
+    "storage_bucket": "rider-cecde.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:43955381080:android:be51864b5f05b69894bb2d",
+        "android_client_info": {
+          "package_name": "com.example.rider"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6m1qKEb5frhwPnd7etaxgKtrvaqoZedo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
